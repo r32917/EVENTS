@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Management</title>
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/main.min.css' rel='stylesheet' />
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js'></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+
+<body>
+    <h1>Event Management</h1>
+
+    <h2>Add Event</h2>
+    <input type="text" id="eventTitle" placeholder="Event Title">
+    <input type="date" id="eventDate">
+    <button onclick="addEvent()">Add Event</button>
+
+    <h2>Update Event</h2>
+    <select id="updateEventSelect" onchange="populateUpdateFields()"></select>
+    <input type="text" id="updateTitle" placeholder="New Title">
+    <input type="date" id="updateDate">
+    <button onclick="updateEvent()">Update Event</button>
+
+    <h2>Delete Event</h2>
+    <select id="deleteEventSelect"></select>
+    <button onclick="deleteEvent()">Delete Event</button>
+
+    <div id='calendar'></div>
+
+    <script>
+        let events = [];
+
+        function renderCalendar() {
+            var calendarEl = document.getElementById("calendar");
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: "dayGridMonth",
+                events: events,
+            });
+            calendar.render();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            axios.get('https://eventsapi.onrender.com/api/Events').then((res) => {
+                events = res.data;
+                renderCalendar();
+                populateEventSelections();
+            });
+        });
+
+        function populateEventSelections() {
+            const updateSelect = document.getElementById("updateEventSelect");
+            const deleteSelect = document.getElementById("deleteEventSelect");
+            updateSelect.innerHTML = '';
+            deleteSelect.innerHTML = '';
+            events.forEach(event => {
+                const optionUpdate = document.createElement("option");
+                optionUpdate.value = event.id; // Assuming each event has a unique id
+                optionUpdate.textContent = event.title;
+                updateSelect.appendChild(optionUpdate);
+
+                const optionDelete = document.createElement("option");
+                optionDelete.value = event.id;
+                optionDelete.textContent = event.title;
+                deleteSelect.appendChild(optionDelete);
+            });
+        }
+
+        function populateUpdateFields() {
+            const selectedId = document.getElementById("updateEventSelect").value;
+            const selectedEvent = events.find(event => event.id == selectedId);
+            if (selectedEvent) {
+                document.getElementById("updateTitle").value = selectedEvent.title;
+                document.getElementById("updateDate").value = selectedEvent.date; // Assuming the date property is named `date`
+            }
+        }
+
+        async function addEvent() {
+            const title = document.getElementById('eventTitle').value;
+            const start = document.getElementById('eventDate').value;
+            const response = await axios.post('https://eventsapi.onrender.com/api/Events', { title, start });
+            events.push(response.data);
+            renderCalendar();
+            populateEventSelections();
+        }
+
+        async function updateEvent() {
+            const id = document.getElementById('updateEventSelect').value;
+            const title = document.getElementById('updateTitle').value;
+            const date = document.getElementById('updateDate').value;
+            await axios.put(`https://eventsapi.onrender.com/api/Events/${id}`, { title, date });
+            const eventIndex = events.findIndex(event => event.id == id);
+            events[eventIndex] = { id, title, date };
+            renderCalendar();
+            populateEventSelections();
+        }
+
+        async function deleteEvent() {
+            const id = document.getElementById('deleteEventSelect').value;
+            await axios.delete(`https://eventsapi.onrender.com/api/Events/${id}`);
+            events = events.filter(event => event.id != id);
+            renderCalendar();
+            populateEventSelections();
+        }
+    </script>
+</body>
+</html>
+```
+
